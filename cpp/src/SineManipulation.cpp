@@ -60,7 +60,7 @@ static Sine<float> lpf_float(Sine<float> &signal, size_t L = 2, float fs = 100)
 
     for (int i = 0; i < N; ++i)
     {
-        ham[i] = 0.54f - 0.46f * cos(2 * M_PIf * i) / (N - 1);
+        ham[i] = 0.54f - 0.46f * cos(2.f * M_PIf * i / (N - 1));
         h[i] *= ham[i];
     }
 
@@ -95,7 +95,7 @@ static Sine<float> lpf_float(Sine<float> &signal, size_t L = 2, float fs = 100)
 
 static Sine<int16_t> lpf_int16(Sine<int16_t> &signal, size_t L = 2, float fs = 100)
 {
-    static std::vector<int16_t> h(31);
+    static std::vector<float> h(31);
     Sine<int16_t> lpf_signal;
     lpf_signal.signal.resize(signal.signal.size(), 0);
     lpf_signal.time = signal.time;
@@ -113,7 +113,14 @@ static Sine<int16_t> lpf_int16(Sine<int16_t> &signal, size_t L = 2, float fs = 1
         }
 
         int idx = i - N / 2;
-        h[i] = static_cast<int16_t>(0x7FFF * sin(2 * M_PIf * fc_norm * idx) / (M_PIf * idx));
+        h[i] = (0x7FFF * sin(2 * M_PIf * fc_norm * idx) / (M_PIf * idx));
+    }
+
+    static std::vector<float> ham(31);
+    for (int i = 0; i < N; ++i)
+    {
+        ham[i] = 0.54f - 0.46f * cos(2.f * M_PIf * i / (N - 1));
+        h[i] *= ham[i];
     }
 
     for (size_t n = 0; n < signal.signal.size(); ++n)
@@ -123,7 +130,7 @@ static Sine<int16_t> lpf_int16(Sine<int16_t> &signal, size_t L = 2, float fs = 1
         {
             if ((static_cast<int>(n) - k) < 0)
                 continue;
-            sum += signal.signal[n - k] * h[k];
+            sum += signal.signal[n - k] * static_cast<int16_t>(h[k]);
         }
 
         if (n >= static_cast<size_t>(N / 2))
